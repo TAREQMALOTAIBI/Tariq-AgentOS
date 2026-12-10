@@ -915,6 +915,31 @@ function isRetryableGeminiError(err: any): boolean {
 }
 
 // Calls Gemini with a short retry on transient errors, then falls back to a second model
+// Web access for the financial agent: URL Context reads links the user sends, Google Search looks up
+// fresh information (prices, regulations, news). Set GEMINI_WEB_TOOLS=off to disable both.
+const GEMINI_WEB_TOOLS_ENABLED = (process.env.GEMINI_WEB_TOOLS || 'on').toLowerCase() !== 'off';
+const GEMINI_WEB_TOOLS = [{ urlContext: {} }, { googleSearch: {} }];
+const MAX_LISTED_SOURCES = 4;
+
+// Builds a short "sources" footer from the pages Gemini actually used (search results and read URLs)
+function formatWebSources(response: any): string {
+  const candidate = response?.candidates?.[0];
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  const add = (uri?: string, title?: string) => {
+    if (!uri || seen.has(uri) || lines.length >= MAX_LISTED_SOURCES) return;
+    seen.add(uri);
+    lines.push(`• ${title ? `${title}: ` : ''}${uri}`);
+  };
+  for (const meta of candidate?.urlContextMetadata?.urlMetadata || []) {
+    if (!meta?.urlRetrievalStatus || /SUCCESS/i.test(meta.urlRetrievalStatus)) add(meta?.retrievedUrl);
+  }
+  for (const chunk of candidate?.groundingMetadata?.groundingChunks || []) {
+    add(chunk?.web?.uri, chunk?.web?.title);
+  }
+  return lines.length > 0 ? `\n\n🔎 المصادر:\n${lines.join('\n')}` : '';
+}
+
 async function generateWithRetry(
   parts: Array<Record<string, unknown>>,
   systemInstruction: string
@@ -929,6 +954,8 @@ async function generateWithRetry(
     let failureReason = '';
     // MINIMAL thinking is only accepted by the lite models; others get the API default
     let useMinimalThinking = model.includes('flash-lite');
+    // Dropped for this model if it rejects the web tools, so the agent still answers without them
+    let useWebTools = GEMINI_WEB_TOOLS_ENABLED;
     for (let attempt = 0; attempt < 3; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining < 10_000) {
@@ -943,10 +970,11 @@ async function generateWithRetry(
             systemInstruction,
             httpOptions: { timeout: Math.min(GEMINI_CALL_TIMEOUT_MS, remaining) },
             ...(useMinimalThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } } : {}),
+            ...(useWebTools ? { tools: GEMINI_WEB_TOOLS } : {}),
           },
         });
         const text = (response.text || '').trim();
-        if (text) return { text, failureReason: '', transient: false };
+        if (text) return { text: text + formatWebSources(response), failureReason: '', transient: false };
         const finish = response.candidates?.[0]?.finishReason || response.promptFeedback?.blockReason;
         failureReason = `Gemini أعاد رداً فارغاً${finish ? ` (${finish})` : ''}.`;
         console.error(`Gemini empty response from ${model}:`, finish);
@@ -957,6 +985,10 @@ async function generateWithRetry(
         failureReason = describeGeminiError(err);
         if (useMinimalThinking && /thinking/i.test(String(err?.message || ''))) {
           useMinimalThinking = false; // model rejected the thinking setting: retry right away without it
+          continue;
+        }
+        if (useWebTools && /tool|url_context|urlContext|google_search|googleSearch|grounding/i.test(String(err?.message || ''))) {
+          useWebTools = false; // model doesn't support the web tools: retry right away without them
           continue;
         }
         // A model that timed out is unlikely to answer faster on retry: give the time to the next model
@@ -1013,9 +1045,10 @@ async function generateConversationalFinancialReply(
   const systemInstruction = `أنت "وكيل التحليل المالي" (@yosef0bot)، مستشار ومحاور مالي ذكي وطبيعي جداً تتحدث مع "${senderName}" عبر تليجرام.
 أهم قواعد أسلوبك الصارمة:
 1. تحدث بأسلوب بشري طبيعي، ودود، ذكي، وتفاعلي (خذ وأعطِ في الكلام كأنك مستشار مالي وصديق خبير يجلس معه).
-2. ممنوع منعاً باتاً اختلاق أو ذكر أي أرقام أو مبالغ أو عقود أو رواتب أو صفقات أو مصاريف وهمية من خيالك! لا تذكر أي رقم أو عملية مالية إلا إذا كان المستخدم نفسه قد ذكرها لك في المحادثة أو سجلها فعلياً.
+2. ممنوع منعاً باتاً اختلاق أو ذكر أي أرقام أو مبالغ أو عقود أو رواتب أو صفقات أو مصاريف وهمية من خيالك! لا تذكر أي رقم أو عملية مالية إلا إذا كان المستخدم نفسه قد ذكرها لك في المحادثة أو سجلها فعلياً، أو حصلت عليه من بحث الويب أو من رابط أرسله المستخدم (وفي هذه الحالة اذكر أنه من مصدر خارجي ومن أي موقع).
 3. ممنوع إرسال قوالب آلية جاهزة أو قوائم أوامر برمجية مثل (/budget, /expense, /summary) إلا إذا طلب المستخدم صراحةً معرفة الأوامر.
-4. يمكنك مناقشة أي فكرة، خطة مالية، تسعير، استثمار، توفير، دراسة جدوى، تحليل مصاريف، أو الإجابة عن أي سؤال يطرحه بمرونة وذكاء وصدق تام.
+4. لديك وصول للويب: إذا أرسل المستخدم رابطاً فاقرأ الصفحة وحلّلها، وإذا احتجت معلومة حديثة (أسعار، أسعار صرف، أنظمة وضرائب، أخبار شركات وأسواق) فابحث عنها في Google ولا تعتمد على ذاكرتك. افصل دائماً بين بيانات المستخدم الحقيقية وبين المعلومات القادمة من الويب.
+يمكنك مناقشة أي فكرة، خطة مالية، تسعير، استثمار، توفير، دراسة جدوى، تحليل مصاريف، أو الإجابة عن أي سؤال يطرحه بمرونة وذكاء وصدق تام.
 5. ${realDataContext}
 ${actionExecutedSummary ? `6. قمتَ للتو بتنفيذ العملية الحقيقية التالية بناءً على طلب المستخدم: (${actionExecutedSummary}) — أكّد له ذلك بأسلوب طبيعي وحديث ودي.` : ''}
 ${attachments.length > 0 ? `7. أرسل لك المستخدم ملفات (${attachments.map((a) => a.fileName).join('، ')}) وهي مرفقة لك في هذه الرسالة. اقرأ محتواها فعلياً وحلّلها مالياً (إجماليات، إيرادات، مصروفات، أبرز البنود، ملاحظات ومخاطر، توصيات)، واعتمد فقط على الأرقام الموجودة في الملف. الأرقام الواردة في الملفات تعتبر بيانات حقيقية من المستخدم. إذا لم يذكر المستخدم طلباً محدداً فقدّم ملخصاً تحليلياً للملف.` : ''}
