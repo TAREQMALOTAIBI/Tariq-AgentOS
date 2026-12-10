@@ -847,6 +847,22 @@ const INLINE_ATTACHMENT_MAX_BYTES = 4 * 1024 * 1024;
 const GEMINI_PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash';
 
+// The hosting platform cuts requests after 5 minutes, so every Gemini step is time-boxed and the whole
+// retry loop must finish well before that, guaranteeing the user always gets an answer.
+const GEMINI_CALL_TIMEOUT_MS = 70_000;
+const GEMINI_TOTAL_BUDGET_MS = 150_000;
+const GEMINI_UPLOAD_TIMEOUT_MS = 45_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`timeout: ${label}`)), ms);
+    promise.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); }
+    );
+  });
+}
+
 async function toGeminiFilePart(att: AgentAttachment): Promise<Record<string, unknown>> {
   if (!att.inlineBase64 && !att.fileUri) {
     throw new Error(`الملف ${att.fileName} فارغ.`);
@@ -857,27 +873,32 @@ async function toGeminiFilePart(att: AgentAttachment): Promise<Record<string, un
   }
 
   if (!att.fileUri) {
-    const uploaded = await genAI!.files.upload({
-      file: new Blob([Buffer.from(att.inlineBase64!, 'base64')], { type: att.mimeType }),
-      config: { mimeType: att.mimeType, displayName: att.fileName },
-    });
-    // PDFs/videos are processed asynchronously; wait until the file is ready to be used
-    let file = uploaded;
-    for (let i = 0; i < 30 && file.state === FileState.PROCESSING && file.name; i++) {
-      await new Promise((r) => setTimeout(r, 1000));
-      file = await genAI!.files.get({ name: file.name });
-    }
-    if (file.state === FileState.FAILED || !file.uri) {
-      throw new Error('فشلت معالجة الملف على خوادم Gemini.');
-    }
-    att.fileUri = file.uri; // cached: follow-up questions reuse the upload
+    att.fileUri = await withTimeout(uploadToGeminiFiles(att), GEMINI_UPLOAD_TIMEOUT_MS, 'file upload');
   }
   return { fileData: { fileUri: att.fileUri, mimeType: att.mimeType } };
+}
+
+async function uploadToGeminiFiles(att: AgentAttachment): Promise<string> {
+  const uploaded = await genAI!.files.upload({
+    file: new Blob([Buffer.from(att.inlineBase64!, 'base64')], { type: att.mimeType }),
+    config: { mimeType: att.mimeType, displayName: att.fileName },
+  });
+  // PDFs/videos are processed asynchronously; wait until the file is ready to be used
+  let file = uploaded;
+  for (let i = 0; i < 30 && file.state === FileState.PROCESSING && file.name; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    file = await genAI!.files.get({ name: file.name });
+  }
+  if (file.state === FileState.FAILED || !file.uri) {
+    throw new Error('فشلت معالجة الملف على خوادم Gemini.');
+  }
+  return file.uri; // cached on the attachment: follow-up questions reuse the upload
 }
 
 function describeGeminiError(err: any): string {
   const status = err?.status ?? err?.code;
   const msg = String(err?.message || err || '');
+  if (/timeout|timed out|aborted/i.test(msg)) return 'انتهت مهلة انتظار رد Gemini (الخدمة بطيئة حالياً).';
   if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(msg)) return 'تم تجاوز حد الاستخدام لمفتاح Gemini (Quota). انتظر قليلاً أو راجع الحصة في Google AI Studio.';
   if (status === 503 || /UNAVAILABLE|overloaded/i.test(msg)) return 'خوادم Gemini مشغولة حالياً.';
   if (status === 413 || /too large|payload size|exceeds/i.test(msg)) return 'حجم الملف أكبر من المسموح.';
@@ -890,10 +911,35 @@ function describeGeminiError(err: any): string {
 
 function isRetryableGeminiError(err: any): boolean {
   const status = err?.status ?? err?.code;
-  return [429, 500, 503, 504].includes(status) || /UNAVAILABLE|overloaded|INTERNAL|DEADLINE/i.test(String(err?.message || ''));
+  return [429, 500, 503, 504].includes(status) || /UNAVAILABLE|overloaded|INTERNAL|DEADLINE|timeout|timed out|aborted|fetch failed/i.test(String(err?.message || ''));
 }
 
 // Calls Gemini with a short retry on transient errors, then falls back to a second model
+// Web access for the financial agent: URL Context reads links the user sends, Google Search looks up
+// fresh information (prices, regulations, news). Set GEMINI_WEB_TOOLS=off to disable both.
+const GEMINI_WEB_TOOLS_ENABLED = (process.env.GEMINI_WEB_TOOLS || 'on').toLowerCase() !== 'off';
+const GEMINI_WEB_TOOLS = [{ urlContext: {} }, { googleSearch: {} }];
+const MAX_LISTED_SOURCES = 4;
+
+// Builds a short "sources" footer from the pages Gemini actually used (search results and read URLs)
+function formatWebSources(response: any): string {
+  const candidate = response?.candidates?.[0];
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  const add = (uri?: string, title?: string) => {
+    if (!uri || seen.has(uri) || lines.length >= MAX_LISTED_SOURCES) return;
+    seen.add(uri);
+    lines.push(`• ${title ? `${title}: ` : ''}${uri}`);
+  };
+  for (const meta of candidate?.urlContextMetadata?.urlMetadata || []) {
+    if (!meta?.urlRetrievalStatus || /SUCCESS/i.test(meta.urlRetrievalStatus)) add(meta?.retrievedUrl);
+  }
+  for (const chunk of candidate?.groundingMetadata?.groundingChunks || []) {
+    add(chunk?.web?.uri, chunk?.web?.title);
+  }
+  return lines.length > 0 ? `\n\n🔎 المصادر:\n${lines.join('\n')}` : '';
+}
+
 async function generateWithRetry(
   parts: Array<Record<string, unknown>>,
   systemInstruction: string
@@ -902,23 +948,33 @@ async function generateWithRetry(
   const reasons: string[] = [];
   // true while every failure so far was temporary (busy servers, quota, network) and not caused by the file
   let transient = true;
+  const deadline = Date.now() + GEMINI_TOTAL_BUDGET_MS;
   const models = [...new Set([GEMINI_PRIMARY_MODEL, GEMINI_FALLBACK_MODEL])];
   for (const model of models) {
     let failureReason = '';
     // MINIMAL thinking is only accepted by the lite models; others get the API default
     let useMinimalThinking = model.includes('flash-lite');
+    // Dropped for this model if it rejects the web tools, so the agent still answers without them
+    let useWebTools = GEMINI_WEB_TOOLS_ENABLED;
     for (let attempt = 0; attempt < 3; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 10_000) {
+        failureReason = failureReason || 'انتهت مهلة انتظار رد Gemini (الخدمة بطيئة حالياً).';
+        break;
+      }
       try {
         const response = await genAI!.models.generateContent({
           model,
           contents: [{ role: 'user', parts }],
           config: {
             systemInstruction,
+            httpOptions: { timeout: Math.min(GEMINI_CALL_TIMEOUT_MS, remaining) },
             ...(useMinimalThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } } : {}),
+            ...(useWebTools ? { tools: GEMINI_WEB_TOOLS } : {}),
           },
         });
         const text = (response.text || '').trim();
-        if (text) return { text, failureReason: '', transient: false };
+        if (text) return { text: text + formatWebSources(response), failureReason: '', transient: false };
         const finish = response.candidates?.[0]?.finishReason || response.promptFeedback?.blockReason;
         failureReason = `Gemini أعاد رداً فارغاً${finish ? ` (${finish})` : ''}.`;
         console.error(`Gemini empty response from ${model}:`, finish);
@@ -931,13 +987,19 @@ async function generateWithRetry(
           useMinimalThinking = false; // model rejected the thinking setting: retry right away without it
           continue;
         }
+        if (useWebTools && /tool|url_context|urlContext|google_search|googleSearch|grounding/i.test(String(err?.message || ''))) {
+          useWebTools = false; // model doesn't support the web tools: retry right away without them
+          continue;
+        }
+        // A model that timed out is unlikely to answer faster on retry: give the time to the next model
+        if (/timeout|timed out|aborted/i.test(String(err?.message || ''))) break;
         if (!isRetryableGeminiError(err)) {
           // A missing/retired model or a rejected setting is our config, not the file
           const status = err?.status ?? err?.code;
           if (status !== 404 && !/thinking|model/i.test(String(err?.message || ''))) transient = false;
           break;
         }
-        if (attempt < 2) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+        if (attempt < 2 && deadline - Date.now() > 15_000) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
       }
     }
     if (failureReason) reasons.push(`${model}: ${failureReason}`);
@@ -983,9 +1045,10 @@ async function generateConversationalFinancialReply(
   const systemInstruction = `أنت "وكيل التحليل المالي" (@yosef0bot)، مستشار ومحاور مالي ذكي وطبيعي جداً تتحدث مع "${senderName}" عبر تليجرام.
 أهم قواعد أسلوبك الصارمة:
 1. تحدث بأسلوب بشري طبيعي، ودود، ذكي، وتفاعلي (خذ وأعطِ في الكلام كأنك مستشار مالي وصديق خبير يجلس معه).
-2. ممنوع منعاً باتاً اختلاق أو ذكر أي أرقام أو مبالغ أو عقود أو رواتب أو صفقات أو مصاريف وهمية من خيالك! لا تذكر أي رقم أو عملية مالية إلا إذا كان المستخدم نفسه قد ذكرها لك في المحادثة أو سجلها فعلياً.
+2. ممنوع منعاً باتاً اختلاق أو ذكر أي أرقام أو مبالغ أو عقود أو رواتب أو صفقات أو مصاريف وهمية من خيالك! لا تذكر أي رقم أو عملية مالية إلا إذا كان المستخدم نفسه قد ذكرها لك في المحادثة أو سجلها فعلياً، أو حصلت عليه من بحث الويب أو من رابط أرسله المستخدم (وفي هذه الحالة اذكر أنه من مصدر خارجي ومن أي موقع).
 3. ممنوع إرسال قوالب آلية جاهزة أو قوائم أوامر برمجية مثل (/budget, /expense, /summary) إلا إذا طلب المستخدم صراحةً معرفة الأوامر.
-4. يمكنك مناقشة أي فكرة، خطة مالية، تسعير، استثمار، توفير، دراسة جدوى، تحليل مصاريف، أو الإجابة عن أي سؤال يطرحه بمرونة وذكاء وصدق تام.
+4. لديك وصول للويب: إذا أرسل المستخدم رابطاً فاقرأ الصفحة وحلّلها، وإذا احتجت معلومة حديثة (أسعار، أسعار صرف، أنظمة وضرائب، أخبار شركات وأسواق) فابحث عنها في Google ولا تعتمد على ذاكرتك. افصل دائماً بين بيانات المستخدم الحقيقية وبين المعلومات القادمة من الويب.
+يمكنك مناقشة أي فكرة، خطة مالية، تسعير، استثمار، توفير، دراسة جدوى، تحليل مصاريف، أو الإجابة عن أي سؤال يطرحه بمرونة وذكاء وصدق تام.
 5. ${realDataContext}
 ${actionExecutedSummary ? `6. قمتَ للتو بتنفيذ العملية الحقيقية التالية بناءً على طلب المستخدم: (${actionExecutedSummary}) — أكّد له ذلك بأسلوب طبيعي وحديث ودي.` : ''}
 ${attachments.length > 0 ? `7. أرسل لك المستخدم ملفات (${attachments.map((a) => a.fileName).join('، ')}) وهي مرفقة لك في هذه الرسالة. اقرأ محتواها فعلياً وحلّلها مالياً (إجماليات، إيرادات، مصروفات، أبرز البنود، ملاحظات ومخاطر، توصيات)، واعتمد فقط على الأرقام الموجودة في الملف. الأرقام الواردة في الملفات تعتبر بيانات حقيقية من المستخدم. إذا لم يذكر المستخدم طلباً محدداً فقدّم ملخصاً تحليلياً للملف.` : ''}
