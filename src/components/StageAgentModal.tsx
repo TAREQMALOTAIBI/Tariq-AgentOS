@@ -125,6 +125,9 @@ export const StageAgentModal: React.FC<StageAgentModalProps> = ({
                   if (s === 'marketing') {
                     setAvatar('📢');
                     setRole('إدارة الحملات الإعلانية وتحليل العائد');
+                  } else if (s === 'personal_development') {
+                    setAvatar('🌱');
+                    setRole('الأهداف والعادات والتطوير الذاتي');
                   } else if (s === 'sales') {
                     setAvatar('🎯');
                     setRole('إدارة الصفقات والعملاء المحتملين');
@@ -136,6 +139,7 @@ export const StageAgentModal: React.FC<StageAgentModalProps> = ({
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
               >
                 <option value="marketing">التسويق والإعلانات (Marketing)</option>
+                <option value="personal_development">التطوير الشخصي (Personal Development)</option>
                 <option value="sales">المبيعات والصفقات (Sales)</option>
                 <option value="support">خدمة العملاء (Support)</option>
                 <option value="custom">تخصص مخصص (Custom)</option>

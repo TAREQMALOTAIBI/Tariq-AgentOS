@@ -40,7 +40,7 @@ interface TelegramSimulatorProps {
 
 const AGENT_START_PARAM: Record<string, string> = {
   'fin-agent-01': 'agent_finance',
-  'mkt-agent-02': 'agent_marketing',
+  'growth-agent-02': 'agent_growth',
   'sales-agent-03': 'agent_sales',
   'central-kernel': 'agent_kernel',
 };
@@ -127,7 +127,7 @@ export const TelegramSimulatorView: React.FC<TelegramSimulatorProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-1 leading-relaxed max-w-3xl">
-              محادثة وكيل التحليل المالي (@{activeBotUsername}) تعمل بشكل مستقل ومخصص للعمليات والتحليلات المالية والتدفقات النقدية دون أي تداخل مع وكلاء التسويق أو المبيعات.
+              محادثة وكيل التحليل المالي (@{activeBotUsername}) تعمل بشكل مستقل ومخصص للعمليات والتحليلات المالية والتدفقات النقدية دون أي تداخل مع وكلاء التطوير الشخصي أو المبيعات.
             </p>
           </div>
         </div>

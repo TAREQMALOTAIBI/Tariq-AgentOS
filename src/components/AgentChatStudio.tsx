@@ -74,14 +74,14 @@ export const AgentChatStudio: React.FC<AgentChatStudioProps> = ({
         agentName: 'وكيل التحليل المالي (@yosef0bot)',
       },
     ],
-    'mkt-agent-02': [
+    'growth-agent-02': [
       {
-        id: 'mkt-welcome',
+        id: 'growth-welcome',
         sender: 'agent',
-        text: 'أهلاً بك! أنا وكيل التسويق الرقمي (MarketOS). 📢\nمهمتي مساعدتك في تخطيط الحملات الإعلانية على سناب شات، تيك توك وجوجل، تحسين العائد على الإنفاق (ROAS)، وصياغة نصوص إعلانية مقنعة.\nكيف يمكنني مساعدتك في نمو نشاطك اليوم؟',
+        text: 'أهلاً بك! أنا وكيل التطوير الشخصي (GrowthOS). 🌱\nأساعدك في تحديد أهدافك وتقسيمها لخطوات، بناء عادات جديدة، كشف نقاطك العمياء والتفكير السلبي، وترتيب أولوياتك.\nوش الشي اللي تبي تشتغل عليه في نفسك هالفترة؟',
         timestamp: formatSafeTime(new Date().toISOString()),
-        agentId: 'mkt-agent-02',
-        agentName: 'وكيل التسويق الرقمي (MarketOS)',
+        agentId: 'growth-agent-02',
+        agentName: 'وكيل التطوير الشخصي (GrowthOS)',
       },
     ],
     'sales-agent-03': [
@@ -184,12 +184,12 @@ export const AgentChatStudio: React.FC<AgentChatStudioProps> = ({
           'أحسب ضريبة 15% على فاتورة 1,200 ريال',
           'أريد ملخص التدفق النقدي وصافي السيولة',
         ];
-      case 'mkt-agent-02':
+      case 'growth-agent-02':
         return [
-          'خطط لحملة إعلانية على تيك توك بميزانية 4000 ريال',
-          'كيف أحسب وأحسن العائد على الإنفاق الإعلاني (ROAS)؟',
-          'اقترح 3 أفكار إعلانات ذات خطاف قوي (Hook)',
-          'ما هي أفضل استراتيجية لتسويق متجر إلكتروني محلي؟',
+          'ساعدني أحول هدفي إلى خطة أسبوعية واضحة',
+          'أبي أبني عادة القراءة يومياً، من وين أبدأ؟',
+          'رتّب لي مهامي هذا الأسبوع بمصفوفة أيزنهاور',
+          'وش النقاط العمياء اللي ممكن ما أنتبه لها في نفسي؟',
         ];
       case 'sales-agent-03':
         return [
@@ -203,7 +203,7 @@ export const AgentChatStudio: React.FC<AgentChatStudioProps> = ({
         return [
           'وجّه طلبي: أريد زيادة المبيعات وضبط المصروفات',
           'ما هي خطة العمل المقترحة للأسبوع القادم؟',
-          'كيف يتم تنسيق ميزانية التسويق مع الوكيل المالي؟',
+          'كيف أوازن بين أهدافي الشخصية وأهدافي المالية؟',
           'تحليل شامل لجاهزية عمليات الشركة',
         ];
     }
@@ -423,8 +423,8 @@ export const AgentChatStudio: React.FC<AgentChatStudioProps> = ({
                   <span className="text-[10px] text-slate-400 block truncate">
                     {agent.specialty === 'finance'
                       ? 'المالية وتليجرام'
-                      : agent.specialty === 'marketing'
-                      ? 'التسويق وROAS'
+                      : agent.specialty === 'personal_development'
+                      ? 'الأهداف والعادات'
                       : agent.specialty === 'sales'
                       ? 'الصفقات والعملاء'
                       : 'توجيه المهام'}

@@ -33,7 +33,7 @@ export const AgentRegistryView: React.FC<AgentRegistryViewProps> = ({
   onToggleAgentStatus,
 }) => {
   const [filterSpecialty, setFilterSpecialty] = useState<string>('all');
-  const [testQuery, setTestQuery] = useState('أريد إطلاق حملة تسويق على سناب شات وتيك توك');
+  const [testQuery, setTestQuery] = useState('أبي أبني عادة الرياضة وأرتب أولوياتي هذا الشهر');
   const [simulatedResult, setSimulatedResult] = useState<any>(null);
 
   const stats = getAgentRoadmapStats(agents);
@@ -67,7 +67,7 @@ export const AgentRegistryView: React.FC<AgentRegistryViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">
-              تم تصميم Tariq-AgentOS كمنظومة قابلة للتوسع التدريجي: نبدأ الآن بـ <strong>الوكيل المالي (FinOS)</strong> لإدارة المصروفات والفواتير عبر بوتات تليجرام وواجهة التطبيق، مع تجهيز مسارات الربط والتوجيه لإضافة <strong>وكيل التسويق (MarketOS)</strong> و<strong>وكيل المبيعات (SalesOS)</strong> وبقية الوكلاء لاحقاً.
+              تم تصميم Tariq-AgentOS كمنظومة قابلة للتوسع التدريجي: نبدأ الآن بـ <strong>الوكيل المالي (FinOS)</strong> لإدارة المصروفات والفواتير عبر بوتات تليجرام وواجهة التطبيق، مع تجهيز مسارات الربط والتوجيه لإضافة <strong>وكيل التطوير الشخصي (GrowthOS)</strong> و<strong>وكيل المبيعات (SalesOS)</strong> وبقية الوكلاء لاحقاً.
             </p>
           </div>
         </div>
@@ -109,7 +109,7 @@ export const AgentRegistryView: React.FC<AgentRegistryViewProps> = ({
               {stats.stagedCount} <span className="text-xs font-sans text-slate-400">وكلاء</span>
             </div>
             <span className="text-[11px] text-amber-300 block mt-0.5 font-medium">
-              وكيل التسويق + وكيل المبيعات
+              وكيل التطوير الشخصي + وكيل المبيعات
             </span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
@@ -168,7 +168,7 @@ export const AgentRegistryView: React.FC<AgentRegistryViewProps> = ({
             type="text"
             value={testQuery}
             onChange={(e) => setTestQuery(e.target.value)}
-            placeholder="اكتب طلباً لتسويق، مبيعات، أو مالية (مثال: أريد خطة إعلانية، أو سجلت عميل مبيعات جديد)..."
+            placeholder="اكتب طلباً للتطوير الشخصي، المبيعات، أو المالية (مثال: أبي أرتب أولوياتي، أو سجلت عميل مبيعات جديد)..."
             className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
           />
           <button

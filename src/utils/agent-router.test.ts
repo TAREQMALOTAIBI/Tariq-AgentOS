@@ -26,19 +26,19 @@ const mockAgents: AgentProfile[] = [
     metrics: { tasksCompleted: 10, uptime: '100%', memoryMb: 100, tokensUsed: 1000, avgLatencyMs: 15 },
   },
   {
-    id: 'mkt-02',
-    name: 'MarketOS Agent',
-    nameEn: 'Marketing Agent',
-    role: 'Marketing Campaigns',
-    roleEn: 'Marketing',
-    description: 'Upcoming Marketing Agent',
+    id: 'growth-02',
+    name: 'GrowthOS Agent',
+    nameEn: 'Personal Development Agent',
+    role: 'Goals & Habits',
+    roleEn: 'Personal Development',
+    description: 'Upcoming Personal Development Agent',
     status: 'planned',
-    avatar: '📢',
+    avatar: '🌱',
     isSpecialist: true,
-    specialty: 'marketing',
+    specialty: 'personal_development',
     phase: 'المرحلة 2 (المستقبلية)',
-    capabilities: ['campaigns', 'roas'],
-    triggerKeywords: ['marketing'],
+    capabilities: ['goals', 'habits'],
+    triggerKeywords: ['growth'],
     metrics: { tasksCompleted: 0, uptime: '0%', memoryMb: 0, tokensUsed: 0, avgLatencyMs: 0 },
   },
   {
@@ -66,10 +66,10 @@ test('routeIncomingMessageToAgent dispatches finance expenses to active FinOS', 
   assert.equal(result.isTargetActive, true);
 });
 
-test('routeIncomingMessageToAgent identifies marketing queries and flags staged status', () => {
-  const result = routeIncomingMessageToAgent('أريد تحسين أداء حملة التسويق على سناب شات', mockAgents);
-  assert.equal(result.targetAgentId, 'mkt-02');
-  assert.equal(result.specialty, 'marketing');
+test('routeIncomingMessageToAgent identifies personal development queries and flags staged status', () => {
+  const result = routeIncomingMessageToAgent('أبي أبني عادات يومية وأرفع إنتاجية يومي', mockAgents);
+  assert.equal(result.targetAgentId, 'growth-02');
+  assert.equal(result.specialty, 'personal_development');
   assert.equal(result.isTargetActive, false);
 });
 
@@ -80,10 +80,10 @@ test('routeIncomingMessageToAgent identifies sales deals queries', () => {
   assert.equal(result.isTargetActive, false);
 });
 
-test('routeIncomingMessageToAgent dispatches with explicit prefix #تسويق and #fin', () => {
-  const mktResult = routeIncomingMessageToAgent('#تسويق استفسار عن حملة رمضان', mockAgents);
-  assert.equal(mktResult.specialty, 'marketing');
-  assert.equal(mktResult.confidence, 0.99);
+test('routeIncomingMessageToAgent dispatches with explicit prefix #تطوير and #fin', () => {
+  const growthResult = routeIncomingMessageToAgent('#تطوير أبي أرتب يومي', mockAgents);
+  assert.equal(growthResult.specialty, 'personal_development');
+  assert.equal(growthResult.confidence, 0.99);
 
   const finResult = routeIncomingMessageToAgent('#fin أريد مراجعة الضرائب', mockAgents);
   assert.equal(finResult.specialty, 'finance');
@@ -112,8 +112,8 @@ test('createTelegramClickUrl formats clean t.me link with bot username and start
   const url1 = createTelegramClickUrl('@TariqFin_Bot', 'fin_budget');
   assert.equal(url1, 'https://t.me/TariqFin_Bot?start=fin_budget');
 
-  const url2 = createTelegramClickUrl('TariqMarketing_Bot');
-  assert.equal(url2, 'https://t.me/TariqMarketing_Bot');
+  const url2 = createTelegramClickUrl('TariqGrowth_Bot');
+  assert.equal(url2, 'https://t.me/TariqGrowth_Bot');
 });
 
 test('routeIncomingMessageToAgent routes Telegram slash commands accurately', () => {
@@ -125,9 +125,9 @@ test('routeIncomingMessageToAgent routes Telegram slash commands accurately', ()
   assert.equal(expenseCmd.specialty, 'finance');
   assert.equal(expenseCmd.detectedCommand, '/expense');
 
-  const mktCmd = routeIncomingMessageToAgent('/campaigns ميزانية الخريف', mockAgents);
-  assert.equal(mktCmd.specialty, 'marketing');
-  assert.equal(mktCmd.detectedCommand, '/campaigns');
+  const growthCmd = routeIncomingMessageToAgent('/goals تعلم البرمجة', mockAgents);
+  assert.equal(growthCmd.specialty, 'personal_development');
+  assert.equal(growthCmd.detectedCommand, '/goals');
 
   const salesCmd = routeIncomingMessageToAgent('/deals صفقات الربع الأخير', mockAgents);
   assert.equal(salesCmd.specialty, 'sales');
@@ -139,9 +139,9 @@ test('routeIncomingMessageToAgent routes Telegram forum topic thread IDs accurat
   assert.equal(finTopic.specialty, 'finance');
   assert.equal(finTopic.detectedTopicId, 101);
 
-  const mktTopic = routeIncomingMessageToAgent('مرحبا يا فريق', mockAgents, 102);
-  assert.equal(mktTopic.specialty, 'marketing');
-  assert.equal(mktTopic.detectedTopicId, 102);
+  const growthTopic = routeIncomingMessageToAgent('مرحبا يا فريق', mockAgents, 102);
+  assert.equal(growthTopic.specialty, 'personal_development');
+  assert.equal(growthTopic.detectedTopicId, 102);
 
   const salesTopic = routeIncomingMessageToAgent('مرحبا يا فريق', mockAgents, 103);
   assert.equal(salesTopic.specialty, 'sales');

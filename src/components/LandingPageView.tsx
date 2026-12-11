@@ -197,12 +197,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             </div>
           </div>
 
-          {/* 2. Marketing Agent */}
+          {/* 2. Personal Development Agent */}
           <div className="p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-sky-500/50 transition-all shadow-xl shadow-black/40 flex flex-col justify-between group">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-2xl shadow-inner">
-                  📢
+                  🌱
                 </div>
                 <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
                   ⚡ جاهز للشات
@@ -211,35 +211,35 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
 
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-sky-300 transition-colors">
-                  وكيل التسويق الرقمي (MarketOS)
+                  وكيل التطوير الشخصي (GrowthOS)
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  إدارة الحملات الإعلانية وتحليل العائد (ROAS) وكتابة النصوص الإعلانية لسناب وتيك توك.
+                  كوتش شخصي يساعدك في تحديد أهدافك وبناء عاداتك وكشف نقاطك العمياء وترتيب أولوياتك.
                 </p>
               </div>
 
               <div className="space-y-1.5 pt-2 border-t border-slate-800 text-[11px] text-slate-300">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sky-400">✓</span>
-                  <span>تخطيط حملات سناب وتيك توك</span>
+                  <span>تحديد الأهداف وتقسيمها لخطوات</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-sky-400">✓</span>
-                  <span>حساب وتحسين العائد الإعلاني ROAS</span>
+                  <span>بناء العادات وكشف التفكير السلبي</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-sky-400">✓</span>
-                  <span>تنسيق الميزانية مع الوكيل المالي</span>
+                  <span>ترتيب الأولويات والمراجعة الدورية</span>
                 </div>
               </div>
             </div>
 
             <div className="pt-4 mt-4 border-t border-slate-800/80">
               <button
-                onClick={() => onEnterChat('mkt-agent-02')}
+                onClick={() => onEnterChat('growth-agent-02')}
                 className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-slate-100 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700 hover:border-sky-400"
               >
-                <span>محادثة وكيل التسويق</span>
+                <span>محادثة وكيل التطوير الشخصي</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
             </div>
