@@ -4,6 +4,12 @@ import type { AgentProfile, AgentRoutingResult, AgentSpecialty } from '../types/
  * Keywords for intent classification and multi-agent dispatching
  */
 export const ROUTING_KEYWORDS: Record<AgentSpecialty, string[]> = {
+  personal_development: [
+    'تطوير ذاتي', 'تطوير شخصي', 'تطوير نفسي', 'أهدافي', 'هدفي', 'عادات', 'عادة يومية',
+    'إنتاجية', 'انتاجية', 'تحفيز', 'انضباط', 'نقاط ضعفي', 'نقاط قوتي', 'تفكير سلبي',
+    'ثقة بالنفس', 'أولوياتي', 'اولوياتي', 'إدارة الوقت', 'ادارة الوقت', 'مراجعة سنوية',
+    'growth', 'habits', 'productivity', 'self-improvement', 'goals'
+  ],
   marketing: [
     'تسويق', 'حملة', 'اعلانات', 'إعلانات', 'سناب شات', 'تيك توك', 'جوجل ادز',
     'roas', 'cpc', 'محتوى', 'سوشيال', 'marketing', 'campaign', 'ads', 'seo', 'social'
@@ -31,10 +37,10 @@ export const TELEGRAM_COMMAND_MAP: Record<string, AgentSpecialty> = {
   '/expense': 'finance',
   '/vat': 'finance',
   '/income': 'finance',
-  '/mkt': 'marketing',
-  '/marketing': 'marketing',
-  '/campaigns': 'marketing',
-  '/ads': 'marketing',
+  '/goals': 'personal_development',
+  '/growth': 'personal_development',
+  '/habits': 'personal_development',
+  '/review': 'personal_development',
   '/sales': 'sales',
   '/pipeline': 'sales',
   '/deals': 'sales',
@@ -49,10 +55,10 @@ export const AGENT_PREFIX_MAP: Record<string, AgentSpecialty> = {
   '#مالية': 'finance',
   '#finance': 'finance',
   '#ميزانية': 'finance',
-  '#mkt': 'marketing',
-  '#marketing': 'marketing',
-  '#تسويق': 'marketing',
-  '#حملة': 'marketing',
+  '#growth': 'personal_development',
+  '#تطوير': 'personal_development',
+  '#أهداف': 'personal_development',
+  '#نمو': 'personal_development',
   '#sales': 'sales',
   '#مبيعات': 'sales',
   '#صفقة': 'sales',
@@ -66,16 +72,16 @@ export const AGENT_PREFIX_MAP: Record<string, AgentSpecialty> = {
  */
 export const TELEGRAM_TOPIC_THREAD_MAP: Record<number, AgentSpecialty> = {
   101: 'finance',   // Topic: #المالية والمصروفات
-  102: 'marketing', // Topic: #التسويق والحملات
+  102: 'personal_development', // Topic: #التطوير الشخصي
   103: 'sales',     // Topic: #المبيعات والصفقات
 };
 
 /**
  * Intelligent Kernel Router: inspects message text, commands, and thread ID
  * Supports:
- * 1) Telegram Slash Commands (/budget, /mkt, /sales, /expense)
+ * 1) Telegram Slash Commands (/budget, /goals, /sales, /expense)
  * 2) Telegram Forum Supergroup Topic IDs (message_thread_id: 101, 102, 103)
- * 3) Explicit Hashtag prefixes (#مالية, #تسويق, #مبيعات)
+ * 3) Explicit Hashtag prefixes (#مالية, #تطوير, #مبيعات)
  * 4) AI Semantic Intent Classification
  */
 export function routeIncomingMessageToAgent(
@@ -88,21 +94,21 @@ export function routeIncomingMessageToAgent(
 
   // Find agents by specialty
   const financeAgent = agents.find((a) => a.specialty === 'finance') || agents[0];
-  const marketingAgent = agents.find((a) => a.specialty === 'marketing');
+  const growthAgent = agents.find((a) => a.specialty === 'personal_development');
   const salesAgent = agents.find((a) => a.specialty === 'sales');
 
   // Check 1: Telegram Supergroup Forum Topic ID
   if (messageThreadId && TELEGRAM_TOPIC_THREAD_MAP[messageThreadId]) {
     const specialty = TELEGRAM_TOPIC_THREAD_MAP[messageThreadId];
-    if (specialty === 'marketing' && marketingAgent) {
+    if (specialty === 'personal_development' && growthAgent) {
       return {
-        targetAgentId: marketingAgent.id,
-        targetAgentName: marketingAgent.name,
-        specialty: 'marketing',
-        isTargetActive: marketingAgent.status === 'active',
+        targetAgentId: growthAgent.id,
+        targetAgentName: growthAgent.name,
+        specialty: 'personal_development',
+        isTargetActive: growthAgent.status === 'active',
         confidence: 1.0,
         detectedTopicId: messageThreadId,
-        reason: `توجيه تلقائي عبر موضوع تليجرام المخصص (#التسويق - Thread ID: ${messageThreadId}).`,
+        reason: `توجيه تلقائي عبر موضوع تليجرام المخصص (#التطوير الشخصي - Thread ID: ${messageThreadId}).`,
       };
     }
     if (specialty === 'sales' && salesAgent) {
@@ -129,19 +135,19 @@ export function routeIncomingMessageToAgent(
     }
   }
 
-  // Check 2: Telegram Slash Commands (/fin, /budget, /mkt, /sales, etc.)
+  // Check 2: Telegram Slash Commands (/fin, /budget, /goals, /sales, etc.)
   const firstWord = normalized.split(/\s+/)[0];
   if (TELEGRAM_COMMAND_MAP[firstWord]) {
     const specialty = TELEGRAM_COMMAND_MAP[firstWord];
-    if (specialty === 'marketing' && marketingAgent) {
+    if (specialty === 'personal_development' && growthAgent) {
       return {
-        targetAgentId: marketingAgent.id,
-        targetAgentName: marketingAgent.name,
-        specialty: 'marketing',
-        isTargetActive: marketingAgent.status === 'active',
+        targetAgentId: growthAgent.id,
+        targetAgentName: growthAgent.name,
+        specialty: 'personal_development',
+        isTargetActive: growthAgent.status === 'active',
         confidence: 0.99,
         detectedCommand: firstWord,
-        reason: `توجيه بأمر تليجرام المباشر (${firstWord}) لوكيل التسويق MarketOS.`,
+        reason: `توجيه بأمر تليجرام المباشر (${firstWord}) لوكيل التطوير الشخصي GrowthOS.`,
       };
     }
     if (specialty === 'sales' && salesAgent) {
@@ -168,17 +174,17 @@ export function routeIncomingMessageToAgent(
     }
   }
 
-  // Check 3: Explicit Hashtags (#fin, #مالية, #mkt, #تسويق, #sales, #مبيعات)
+  // Check 3: Explicit Hashtags (#fin, #مالية, #growth, #تطوير, #sales, #مبيعات)
   for (const [prefix, specialty] of Object.entries(AGENT_PREFIX_MAP)) {
     if (normalized.startsWith(prefix)) {
-      if (specialty === 'marketing' && marketingAgent) {
+      if (specialty === 'personal_development' && growthAgent) {
         return {
-          targetAgentId: marketingAgent.id,
-          targetAgentName: marketingAgent.name,
-          specialty: 'marketing',
-          isTargetActive: marketingAgent.status === 'active',
+          targetAgentId: growthAgent.id,
+          targetAgentName: growthAgent.name,
+          specialty: 'personal_development',
+          isTargetActive: growthAgent.status === 'active',
           confidence: 0.99,
-          reason: `توجيه مباشر عبر الوسم (${prefix}) إلى وكيل التسويق الرقمي MarketOS.`,
+          reason: `توجيه مباشر عبر الوسم (${prefix}) إلى وكيل التطوير الشخصي GrowthOS.`,
         };
       }
       if (specialty === 'sales' && salesAgent) {
@@ -204,18 +210,18 @@ export function routeIncomingMessageToAgent(
     }
   }
 
-  // Check 4: Marketing semantic keywords
-  const isMarketing = ROUTING_KEYWORDS.marketing.some((kw) => normalized.includes(kw));
+  // Check 4: Personal development semantic keywords
+  const isGrowth = ROUTING_KEYWORDS.personal_development.some((kw) => normalized.includes(kw));
   const hasFinanceAmount = normalized.match(/(?:[0-9]+|ريال|sar|دفعت|صرفت|فاتورة)/);
 
-  if (isMarketing && !hasFinanceAmount && marketingAgent) {
+  if (isGrowth && !hasFinanceAmount && growthAgent) {
     return {
-      targetAgentId: marketingAgent.id,
-      targetAgentName: marketingAgent.name,
-      specialty: 'marketing',
-      isTargetActive: marketingAgent.status === 'active',
+      targetAgentId: growthAgent.id,
+      targetAgentName: growthAgent.name,
+      specialty: 'personal_development',
+      isTargetActive: growthAgent.status === 'active',
       confidence: 0.91,
-      reason: 'الرسالة موجهة لتكتيكات واستراتيجيات التسويق (وكيل التسويق مجدول للمرحلة القادمة).',
+      reason: 'الرسالة تتعلق بالأهداف والعادات والتطوير الذاتي (وكيل التطوير الشخصي GrowthOS).',
     };
   }
 
@@ -329,25 +335,25 @@ export const TELEGRAM_AGENT_PRESETS: TelegramAgentPreset[] = [
     role: 'العمليات المالية والتدفقات النقدية والميزانيات',
   },
   {
-    id: 'mkt-agent-02',
-    name: 'وكيل التسويق (MarketOS Bot)',
-    nameEn: 'MarketOS Marketing Bot',
-    avatar: '📢',
-    specialty: 'marketing',
-    botUsername: 'TariqMarketing_Bot',
+    id: 'growth-agent-02',
+    name: 'وكيل التطوير الشخصي (GrowthOS Bot)',
+    nameEn: 'GrowthOS Personal Development Bot',
+    avatar: '🌱',
+    specialty: 'personal_development',
+    botUsername: 'TariqGrowth_Bot',
     topicThreadId: 102,
-    topicName: 'التسويق والحملات الإعلانية',
-    prefix: '#تسويق',
+    topicName: 'التطوير الشخصي والأهداف',
+    prefix: '#تطوير',
     commands: [
-      { command: '/campaigns', description: 'استعراض الحملات الإعلانية النشطة' },
-      { command: '/roas', description: 'حساب العائد على الإنفاق الإعلاني ومعدل التحويل' },
-      { command: '/mkt', description: 'طلب اعتماد ميزانية إعلانية من الوكيل المالي' },
+      { command: '/goals', description: 'تحديد الأهداف ومتابعة التقدم فيها' },
+      { command: '/habits', description: 'بناء عادة جديدة أو التخلص من عادة سيئة' },
+      { command: '/review', description: 'مراجعة أسبوعية أو سنوية لما أنجزته' },
     ],
-    description: 'بوت متخصص في تحليل الحملات على سناب وتيك توك وجوجل، وتنسيق الميزانيات مع الوكيل المالي.',
-    sampleMessage: '/campaigns خطة حملة سناب شات لموسم العودة للمدارس بميزانية 3000 ريال',
+    description: 'بوت كوتش شخصي يساعدك في تحديد أهدافك، بناء عاداتك، كشف نقاطك العمياء، وترتيب أولوياتك.',
+    sampleMessage: '/goals أريد أن أتعلم البرمجة خلال 6 أشهر وأنا موظف بدوام كامل',
     statusBadge: 'مجدول للإضافة لاحقاً (Phase 2)',
     activeNow: false,
-    role: 'إدارة الحملات وتحليل العائد الإعلاني (ROAS)',
+    role: 'الأهداف والعادات والتطوير الذاتي',
   },
   {
     id: 'sales-agent-03',
@@ -423,7 +429,7 @@ export const CHAT_ARCHITECTURE_COMPARISON: ArchitectureModeComparison[] = [
     title: 'بوت تليجرام مخصص ومستقل لكل وكيل (Dedicated Bot per Agent)',
     badge: 'الخيار الأقوى والأكثر تنظيماً في تليجرام',
     icon: '🤖',
-    howItWorks: 'إنشاء بوت تليجرام مستقل لكل وكيل مجاناً عبر @BotFather (مثل @TariqFin_Bot للمالية، و @TariqMarketing_Bot للتسويق). لكل بوت توكن Webhook خاص به في Tariq-AgentOS.',
+    howItWorks: 'إنشاء بوت تليجرام مستقل لكل وكيل مجاناً عبر @BotFather (مثل @TariqFin_Bot للمالية، و @TariqGrowth_Bot للتطوير الشخصي). لكل بوت توكن Webhook خاص به في Tariq-AgentOS.',
     costProfile: 'مجاني تماماً 100% (تليجرام يوفر بوتات مجانية غير محدودة بدون أي أرقام هواتف أو اشتراكات شهرية).',
     userExperience: 'عزل تام؛ في تطبيق تليجرام يظهر كل وكيل في محادثة مستقلة خاصة به مع صورته، أوامره المدمجة، وسجل محادثاته النظيف.',
     contextIsolation: 'عزل فيزيائي كامل في واجهة تليجرام وفي قاعدة البيانات.',
@@ -445,7 +451,7 @@ export const CHAT_ARCHITECTURE_COMPARISON: ArchitectureModeComparison[] = [
     title: 'موضوعات المجموعات الفائقة (Supergroup Forum Topics)',
     badge: 'الأفضل لفرق العمل والشركات',
     icon: '💬',
-    howItWorks: 'إنشاء مجموعة عمل واحدة في تليجرام للشركة (مثل Tariq OS Headquarters) مع تفعيل ميزة Topics (المواضيع). يتم إنشاء موضوع #المالية (Thread ID 101)، وموضوع #التسويق (Thread ID 102)، وموضوع #المبيعات (Thread ID 103).',
+    howItWorks: 'إنشاء مجموعة عمل واحدة في تليجرام للشركة (مثل Tariq OS Headquarters) مع تفعيل ميزة Topics (المواضيع). يتم إنشاء موضوع #المالية (Thread ID 101)، وموضوع #التطوير_الشخصي (Thread ID 102)، وموضوع #المبيعات (Thread ID 103).',
     costProfile: 'مجاني 100% داخل تطبيق تليجرام الرسمي.',
     userExperience: 'مثل قنوات Slack أو Discord تماماً؛ محادثة جماعية منظمة بتبويبات داخل مجموعة واحدة، والراوتر يوجه الرسالة بناءً على Topic Thread ID.',
     contextIsolation: 'تنظيم رائع للأقسام في مكان واحد ومشاركة تقارير الوكلاء مع الفريق بأكمله.',
@@ -466,7 +472,7 @@ export const CHAT_ARCHITECTURE_COMPARISON: ArchitectureModeComparison[] = [
     title: 'بوت موحد مع أوامر تفريعية (Unified Bot with Commands)',
     badge: 'البساطة والمركزية',
     icon: '⚡',
-    howItWorks: 'بوت رئيسي واحد (@TariqAgentOS_Bot) يستقبل كل الأوامر، ويفصل بين الوكلاء باستخدام أوامر الـ Slash Commands المدمجة (/fin, /budget, /mkt, /sales).',
+    howItWorks: 'بوت رئيسي واحد (@TariqAgentOS_Bot) يستقبل كل الأوامر، ويفصل بين الوكلاء باستخدام أوامر الـ Slash Commands المدمجة (/fin, /budget, /goals, /sales).',
     costProfile: 'مجاني 100%.',
     userExperience: 'محادثة واحدة يدير منها المستخدم كل الوكلاء عبر قائمة الأوامر المدمجة في تليجرام.',
     contextIsolation: 'تفرع برمجياتي في الخلفية مع وحدة تحكم واحدة.',
@@ -477,7 +483,7 @@ export const CHAT_ARCHITECTURE_COMPARISON: ArchitectureModeComparison[] = [
       'إدارة أمنية لتوكن واحد'
     ],
     cons: [
-      'تتداخل ردود المالية والتسويق في نفس شاشة المحادثة'
+      'تتداخل ردود المالية والتطوير الشخصي في نفس شاشة المحادثة'
     ],
     recommendation: 'خيار ممتاز للاستخدام الفردي السريع.'
   }

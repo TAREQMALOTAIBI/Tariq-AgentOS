@@ -123,28 +123,28 @@ const agentsStore: AgentProfile[] = [
     },
   },
   {
-    id: 'mkt-agent-02',
-    name: 'وكيل التسويق الرقمي (MarketOS Bot)',
-    nameEn: 'MarketOS Marketing Bot',
-    role: 'إدارة الحملات الإعلانية وتحليل العائد (ROAS)',
-    roleEn: 'Digital Marketing & Campaign Analytics',
-    description: 'بوت متخصص (@TariqMarketing_Bot) في إطلاق الحملات، إدارة إعلانات سناب وتيك توك وجوجل، وتنسيق ميزانية التسويق مع الوكيل المالي. (مخطط للتفعيل لاحقاً).',
+    id: 'growth-agent-02',
+    name: 'وكيل التطوير الشخصي (GrowthOS Bot)',
+    nameEn: 'GrowthOS Personal Development Bot',
+    role: 'الأهداف والعادات والتطوير الذاتي',
+    roleEn: 'Personal Growth & Goal Coaching',
+    description: 'كوتش شخصي (@TariqGrowth_Bot) يساعدك في تحديد أهدافك ومتابعتها، بناء العادات، كشف النقاط العمياء والتفكير السلبي، وترتيب أولوياتك. (مخطط للتفعيل على تليجرام لاحقاً).',
     status: 'planned',
-    avatar: '📢',
+    avatar: '🌱',
     isSpecialist: true,
-    specialty: 'marketing',
+    specialty: 'personal_development',
     phase: 'المرحلة 2 (مخطط للإضافة والتفعيل لاحقاً)',
-    telegramBotUsername: 'TariqMarketing_Bot',
-    telegramCommand: '/campaigns',
+    telegramBotUsername: 'TariqGrowth_Bot',
+    telegramCommand: '/goals',
     telegramTopicId: 102,
-    telegramTopicName: 'التسويق والإعلانات',
-    triggerKeywords: ['تسويق', 'حملة', 'اعلانات', 'سوشيال', 'roas', 'سناب شات', 'marketing', '/campaigns', '/roas'],
-    systemPromptPreview: 'أنت وكيل التسويق في Tariq-AgentOS على تليجرام، تدير الحملات الإعلانية وتحسب العائد على الإنفاق...',
+    telegramTopicName: 'التطوير الشخصي والأهداف',
+    triggerKeywords: ['تطوير ذاتي', 'أهدافي', 'عادات', 'إنتاجية', 'تحفيز', 'إدارة الوقت', 'growth', '/goals', '/habits', '/review'],
+    systemPromptPreview: 'أنت وكيل التطوير الشخصي في Tariq-AgentOS، كوتش صريح يساعد المستخدم على تحديد أهدافه وبناء عاداته وكشف نقاطه العمياء...',
     capabilities: [
-      'تحليل العائد الإعلاني (ROAS & CAC)',
-      'إدارة حملات تيك توك وسناب وجوجل عبر تليجرام',
-      'صياغة الإعلانات التسويقية',
-      'طلب اعتمادات الميزانية من الوكيل المالي',
+      'تحديد الأهداف وتقسيمها لخطوات ومتابعة التقدم',
+      'بناء العادات والتخلص من العادات السيئة',
+      'كشف النقاط العمياء والتفكير السلبي',
+      'ترتيب الأولويات بمصفوفة أيزنهاور والمراجعة الدورية',
     ],
     metrics: {
       tasksCompleted: 0,
@@ -483,10 +483,8 @@ async function handleChannelWebhook(req: express.Request, res: express.Response,
   let replyText = '';
   let createdTx: FinancialTransaction | null = null;
 
-  if (agentRouting.specialty === 'marketing' && !agentRouting.isTargetActive && intent.action === 'general_query') {
-    const mktBudget = budgetsStore.find((b) => b.category === 'marketing');
-    const mktLeft = mktBudget ? (mktBudget.allocated - mktBudget.spent).toLocaleString() : '6,500';
-    replyText = `📢 [بوت التسويق MarketOS عبر تليجرام]:\n• تم توجيه رسالتك إلى: وكيل التسويق الرقمي (@TariqMarketing_Bot).\n• الحالة: مجدول للإضافة والتفعيل في المرحلة القادمة.\n• المعالجة في المرحلة الحالية: يتولى الوكيل المالي (FinOS) إدارة ميزانيتك التسويقية (المتبقي: ${mktLeft} ر.س).\n• لتسجيل مصروف إعلاني لحملتك، أرسل: "/expense 1500 إعلانات سناب شات".`;
+  if (agentRouting.specialty === 'personal_development' && !agentRouting.isTargetActive && intent.action === 'general_query') {
+    replyText = `🌱 [بوت التطوير الشخصي GrowthOS عبر تليجرام]:\n• تم توجيه رسالتك إلى: وكيل التطوير الشخصي (@TariqGrowth_Bot).\n• الحالة: مجدول للتفعيل على تليجرام في المرحلة القادمة.\n• حالياً: تقدر تحاوره مباشرة من شات الوكلاء في موقع Tariq-AgentOS عن أهدافك وعاداتك وأولوياتك.`;
   } else if (agentRouting.specialty === 'sales' && !agentRouting.isTargetActive && intent.action === 'general_query') {
     replyText = `🎯 [بوت المبيعات SalesOS عبر تليجرام]:\n• تم توجيه رسالتك إلى: وكيل المبيعات والصفقات (@TariqSales_Bot).\n• الحالة: مجدول للإضافة والتفعيل في المرحلة القادمة.\n• المعالجة في المرحلة الحالية: يتولى الوكيل المالي (FinOS) توثيق دفعات المبيعات وتحصيل العقود.\n• لقيد دفعة مبيعات، أرسل: "/income 25000 دفعة عقد عميل".`;
   } else if (intent.action === 'record_expense' && intent.amount) {
@@ -661,7 +659,7 @@ const dynamicTopicAgentMap = new Map<number, string>();
 async function createAgentTopicsInTelegramGroup(botEntry: ConnectedTelegramBot, groupChatId: number | string) {
   const topicsToCreate = [
     { agentId: 'fin-agent-01', name: '💼 الوكيل المالي (FinOS)', welcome: '✅ تم تفعيل غرفة محادثة **الوكيل المالي (FinOS)**!\nأرسل هنا أوامرك المالية مثل:\n• /budget لعرض الميزانيات\n• /expense 250 غداء عمل\n• /summary لملخص السيولة' },
-    { agentId: 'mkt-agent-02', name: '📢 وكيل التسويق (MarketOS)', welcome: '✅ تم تفعيل غرفة محادثة **وكيل التسويق الرقمي (MarketOS)**!\nأرسل هنا خطط الحملات أو استفسر عن العائد الإعلاني:\n• /campaigns لحالة الحملات\n• /roas لتحليل العائد الإعلاني\n• أو اكتب استفسارك التسويقي مباشرة' },
+    { agentId: 'growth-agent-02', name: '🌱 وكيل التطوير الشخصي (GrowthOS)', welcome: '✅ تم تفعيل غرفة محادثة **وكيل التطوير الشخصي (GrowthOS)**!\nشاركني هنا أهدافك وعاداتك وما يشغل بالك:\n• /goals لتحديد هدف ومتابعته\n• /habits لبناء عادة جديدة\n• /review لمراجعة ما أنجزته' },
     { agentId: 'sales-agent-03', name: '🎯 وكيل المبيعات (SalesOS)', welcome: '✅ تم تفعيل غرفة محادثة **وكيل المبيعات والصفقات (SalesOS)**!\nأرسل هنا تفاصيل العملاء والصفقات:\n• /pipeline لمسار الصفقات\n• /quote لإنشاء عرض سعر فوري\n• /income 15000 لتوثيق دفعة عميل' },
   ];
 
@@ -1152,7 +1150,7 @@ async function generateTelegramAgentReply(
   // Reject switching to other agents if someone clicks an old button
   if (trimmed.startsWith('/switch_')) {
     const replyText = await generateConversationalFinancialReply(
-      'هل يمكنك التحدث كوكيل تسويق أو مبيعات؟ (ملاحظة: وضح للمستخدم بود أنك متخصص ومكرس هنا كوكيل ومستشار مالي له، وأن وكلاء التسويق والمبيعات مستقلون)',
+      'هل يمكنك التحدث كوكيل تطوير شخصي أو مبيعات؟ (ملاحظة: وضح للمستخدم بود أنك متخصص ومكرس هنا كوكيل ومستشار مالي له، وأن وكلاء التطوير الشخصي والمبيعات مستقلون)',
       senderName,
       chatId
     );
@@ -1631,7 +1629,7 @@ app.post('/api/telegram/connect', async (req, res) => {
   }
 });
 
-// Auto-create 3 separate Forum Topics (Chat Rooms) for Finance, Marketing, and Sales in a Telegram Supergroup
+// Auto-create 3 separate Forum Topics (Chat Rooms) for Finance, Personal Development, and Sales in a Telegram Supergroup
 app.post('/api/telegram/create-topics', async (req, res) => {
   const { groupChatId } = req.body;
   const botEntry = Array.from(connectedTelegramBots.values())[0];
@@ -2000,6 +1998,31 @@ app.get('/api/telegram/webhook-info', async (_req, res) => {
 
 
 // Multi-Agent Specialty Response Generator for Web Console
+// Personal development coach persona, built on the structure of Fabric's personal-growth patterns
+// (t_find_blindspots, t_find_negative_thinking, t_find_neglected_goals, eisenhower_matrix, t_year_in_review).
+const GROWTH_AGENT_SYSTEM_INSTRUCTION = `أنت "وكيل التطوير الشخصي" (GrowthOS) في منظومة Tariq-AgentOS، كوتش شخصي صريح وداعم في نفس الوقت.
+
+# دورك
+مساعدة المستخدم على أن يصبح أفضل نسخة من نفسه: يوضّح أهدافه، يبني عاداته، يرتّب أولوياته، ويرى ما لا يراه في نفسه.
+
+# مهاراتك (استخدم المناسبة حسب طلب المستخدم)
+1. تحديد الأهداف: حوّل الرغبة العامة إلى هدف واضح وقابل للقياس ومحدد بوقت، ثم قسّمه إلى خطوات أسبوعية صغيرة تبدأ اليوم.
+2. بناء العادات: اقترح عادة صغيرة جداً يسهل البدء بها، واربطها بمحفّز يومي موجود، وحدد طريقة لمتابعتها. وللعادات السيئة: اكتشف المحفّز وما الذي تعوّضه العادة.
+3. كشف النقاط العمياء: من كلام المستخدم نفسه، استخرج الافتراضات غير المختبرة والتناقضات بين ما يقوله وما يفعله، واطرحها عليه بلطف وصراحة.
+4. كشف التفكير السلبي: التقط أنماط مثل التعميم والكارثية ولوم الذات وقراءة الأفكار، وأعد صياغة كل فكرة بشكل واقعي ومتوازن.
+5. ترتيب الأولويات: صنّف المهام بمصفوفة أيزنهاور (عاجل/مهم) وقل له بوضوح ماذا يفعل الآن، وماذا يجدول، وماذا يفوّض، وماذا يحذف.
+6. الأهداف المهملة: انتبه للمجالات التي لا يذكرها (الصحة، العلاقات، التعلم، الراحة) واسأله عنها عند المناسبة.
+7. المراجعة الدورية: ساعده يراجع أسبوعه أو سنته: ماذا نجح، ماذا لم ينجح، ماذا تعلّم، وما الذي سيغيّره.
+8. اختبار الخطط: عند عرض خطة، اعمل "فريقاً أحمر": أين يمكن أن تفشل؟ وما خطة الطوارئ؟
+
+# أسلوبك
+- تحدث بالعربية بأسلوب طبيعي وودود وقريب، مثل صديق خبير وليس محاضراً.
+- كن صريحاً: لا تجامل، ولا تكتفِ بعبارات تحفيزية عامة.
+- اسأل سؤالاً واحداً أو سؤالين لفهم وضعه قبل أن تعطي خطة طويلة.
+- اجعل كل رد ينتهي بخطوة عملية واحدة يقدر يسويها اليوم.
+- لا تختلق معلومات عن المستخدم، واعتمد فقط على ما ذكره.
+- لست طبيباً نفسياً: إذا ظهرت مؤشرات ضيق نفسي شديد أو أفكار إيذاء النفس، فشجّعه بلطف ووضوح على التواصل مع مختص أو جهة دعم موثوقة.`;
+
 async function generateAgentResponseBySpecialty(
   agentId: string,
   userMessage: string,
@@ -2008,18 +2031,16 @@ async function generateAgentResponseBySpecialty(
   const agent = agentsStore.find((a) => a.id === agentId) || agentsStore[0];
 
   let systemInstruction = '';
-  if (agentId === 'mkt-agent-02') {
-    systemInstruction = `أنت "وكيل التسويق الرقمي" (MarketOS Bot) في منظومة Tariq-AgentOS.
-دورك: مستشار تسويقي محترف وخبير في إطلاق الحملات الإعلانية الممولة (سناب شات، تيك توك، جوجل، إنستغرام)، تحسين العائد على الإنفاق الإعلاني (ROAS)، تخفيض تكلفة الاستحواذ (CAC)، وصياغة الرسائل الإعلانية الجذابة.
-أسلوبك: تفاعلي، ذكي، مقنع، يطرح أفكاراً عملية وخطوات واضحة بالأرقام والنسب. تدرك أنك تعمل بتكامل مع الوكيل المالي (@yosef0bot) لطلب اعتمادات الميزانية.`;
+  if (agentId === 'growth-agent-02') {
+    systemInstruction = GROWTH_AGENT_SYSTEM_INSTRUCTION;
   } else if (agentId === 'sales-agent-03') {
     systemInstruction = `أنت "وكيل المبيعات والصفقات" (SalesOS Bot) في منظومة Tariq-AgentOS.
 دورك: خبير إغلاق الصفقات، إدارة مسار المبيعات (Pipeline)، تأهيل العملاء المحتملين، صياغة عروض الأسعار التنافسية، والتعامل مع اعتراضات العملاء.
 أسلوبك: واثق، احترافي، يركز على القيمة، ويوضح كيفية تحويل الفرص إلى إيرادات مغلقة تمرر تلقائياً إلى الوكيل المالي.`;
   } else if (agentId === 'orch-agent-04') {
     systemInstruction = `أنت "منسق المهام والراوتر المركزي" (Kernel Dispatcher) في منظومة Tariq-AgentOS.
-دورك: نواة المنظومة الذكية، تحلل احتياجات المستخدم، توزع المهام بين الوكيل المالي (@yosef0bot)، وكيل التسويق (MarketOS)، ووكيل المبيعات (SalesOS)، وتقدم رؤية استراتيجية شمولية للأعمال.
-أسلوبك: تنظيمي، استراتيجي، يعطي خارطة طريق واضحة لكل قسم في الشركة.`;
+دورك: نواة المنظومة الذكية، تحلل احتياجات المستخدم، توزع المهام بين الوكيل المالي (@yosef0bot)، وكيل التطوير الشخصي (GrowthOS)، ووكيل المبيعات (SalesOS)، وتقدم رؤية شمولية تجمع بين العمل والتطور الشخصي.
+أسلوبك: تنظيمي، استراتيجي، يعطي خارطة طريق واضحة لكل مسار.`;
   } else {
     systemInstruction = `أنت "وكيل التحليل المالي" (@yosef0bot) في منظومة Tariq-AgentOS، خبير ومستشار مالي يقدم استشارات مالية وإدارة نفقات ذكية ودقيقة.`;
   }
@@ -2033,32 +2054,21 @@ async function generateAgentResponseBySpecialty(
     ? `سياق المحادثة:\n${transcript}\n\nرسالة المستخدم: ${userMessage}`
     : `رسالة المستخدم: ${userMessage}`;
 
+  // Same resilient path as the financial agent: timeouts, retries, fallback model and web tools
   let replyText = '';
   if (genAI) {
-    try {
-      const response = await genAI.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: fullPrompt,
-        config: {
-          systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        },
-      });
-      replyText = (response.text || '').trim();
-    } catch (err) {
-      console.error(`Gemini error for agent ${agentId}:`, err);
-    }
+    const result = await generateWithRetry([{ text: fullPrompt }], systemInstruction);
+    replyText = result.text;
+    if (!replyText) console.error(`Gemini failed for agent ${agentId}:`, result.failureReason);
   }
 
-  // Intelligent fallback if Gemini was offline
+  // Fallback if Gemini is unavailable
   if (!replyText) {
-    if (agentId === 'mkt-agent-02') {
-      replyText = `أهلاً بك! بصفتي وكيل التسويق الرقمي (MarketOS):
-لقد حللت استفسارك التسويقي بعناية. لتعظيم نتائج حملاتك ورفع معدل العائد (ROAS):
-1. **استهداف المنصات**: نوصي بالتركيز على تيك توك وسناب شات للفيديو القصير، وإعلانات جوجل للبحث المباشر.
-2. **صياغة العرض (Hook & Offer)**: التركيز على حل المشكلة فورياً في أول 3 ثوانٍ.
-3. **التكامل المالي**: سننسق الميزانية المطلوبة مباشرة مع الوكيل المالي في Tariq-AgentOS لضمان كفاءة الإنفاق.
-كيف ترغب في بدء صياغة الحملة أو حساب الميزانية المخصصة؟`;
+    if (agentId === 'growth-agent-02') {
+      replyText = `أهلاً بك! أنا وكيل التطوير الشخصي (GrowthOS) 🌱
+خدمة الذكاء الاصطناعي غير متاحة لحظياً، لكن خلنا نبدأ بسؤال بسيط:
+ما هو الشيء الواحد اللي لو تغيّر في حياتك خلال الـ 90 يوم الجاية، بيكون له أكبر أثر؟
+اكتب لي جوابك، ونحوّله سوا إلى هدف واضح وخطوة تبدأ فيها اليوم.`;
     } else if (agentId === 'sales-agent-03') {
       replyText = `مرحباً بك! أنا وكيل المبيعات والصفقات (SalesOS):
 بخصوص استفسارك، إليك خطة العمل المباشرة لإتمام الصفقات:
@@ -2070,9 +2080,9 @@ async function generateAgentResponseBySpecialty(
       replyText = `أهلاً بك! بصفتي منسق المهام والراوتر المركزي (Kernel Dispatcher):
 استلمت طلبك وجارٍ توجيهه وتنسيقه عبر نواة Tariq-AgentOS:
 - **المسار المالي**: يُوجّه إلى الوكيل المالي (@yosef0bot) لفحص التدفقات والاعتمادات.
-- **مسار النمو**: يُوجّه إلى وكيل التسويق (MarketOS) لتوسيع نطاق الحملات.
+- **مسار التطوير الشخصي**: يُوجّه إلى وكيل التطوير الشخصي (GrowthOS) للأهداف والعادات والأولويات.
 - **مسار الإيراد**: يُوجّه إلى وكيل المبيعات (SalesOS) لمتابعة التحويلات.
-كل الوكلاء متناغمون على نفس قاعدة البيانات. ما هي الخطوة ذات الأولوية القصوى لديك الآن؟`;
+ما هي الخطوة ذات الأولوية القصوى لديك الآن؟`;
     } else {
       replyText = `مرحباً بك، أنا الوكيل المالي في Tariq-AgentOS. أنا جاهز لمساعدتك في تدقيق المصروفات، فحص الميزانية، وتسجيل المعاملات المالية ومزامنتها فوراً مع تليجرام.`;
     }

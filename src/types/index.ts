@@ -1,4 +1,4 @@
-export type AgentSpecialty = 'finance' | 'marketing' | 'sales' | 'operations' | 'security' | 'support' | 'custom';
+export type AgentSpecialty = 'finance' | 'personal_development' | 'marketing' | 'sales' | 'operations' | 'security' | 'support' | 'custom';
 export type AgentDeploymentStatus = 'active' | 'staged' | 'planned' | 'idle' | 'busy' | 'standby';
 
 export interface AgentProfile {
